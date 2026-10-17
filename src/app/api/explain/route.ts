@@ -61,7 +61,7 @@ export async function POST(request: Request) {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-4-5",
+        model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-5",
         max_tokens: 800,
         system: SYSTEM_PROMPT,
         messages: [
