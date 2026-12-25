@@ -35,6 +35,18 @@ export interface SurvivalReport {
   blockLength: number;
 }
 
+/** One simulated path, as handed to the `onPath` option. */
+export interface SimulatedPath {
+  /** Account equity as a fraction of the start, for day 0 to the horizon. */
+  equity: number[];
+  /** Which day of the history each simulated day was copied from. */
+  sourceDays: number[];
+  /** First day the ruin threshold was breached, or null if it never was. */
+  ruinedOnDay: number | null;
+  /** Positions closed along the way, by index into `positions`. */
+  closed: { day: number; position: number }[];
+}
+
 /** Deterministic PRNG so the same portfolio always yields the same report. */
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -117,6 +129,12 @@ export function simulateSurvival(
      * produce the same report.
      */
     seed?: number;
+    /**
+     * Called once per path, for drawing the individual futures instead of only
+     * their percentiles. It observes the run and never changes it: the report
+     * is identical with or without it.
+     */
+    onPath?: (path: SimulatedPath, index: number) => void;
   } = {},
 ): SurvivalReport {
   const horizonDays = options.horizonDays ?? 30;
@@ -186,6 +204,9 @@ export function simulateSurvival(
     let peak = 1;
     let maxDd = 0;
     let liquidatedAny = false;
+    const trace: SimulatedPath | null = options.onPath
+      ? { equity: [1], sourceDays: [], ruinedOnDay: null, closed: [] }
+      : null;
 
     equityByDay[0].push(1);
 
@@ -193,6 +214,7 @@ export function simulateSurvival(
       // Stationary bootstrap: continue the block or jump to a new start.
       if (rng() < restartProb) cursor = Math.floor(rng() * nDays);
       else cursor = (cursor + 1) % nDays;
+      trace?.sourceDays.push(cursor);
 
       for (let i = 0; i < nAssets; i++) {
         if (!alive[i]) continue;
@@ -212,10 +234,12 @@ export function simulateSurvival(
           if (positionEquity <= maintenance) {
             alive[i] = false;
             liquidatedAny = true;
+            trace?.closed.push({ day, position: i });
             continue;
           }
         } else if (positionEquity <= 0) {
           alive[i] = false;
+          trace?.closed.push({ day, position: i });
           continue;
         }
         equity += positionEquity;
@@ -223,6 +247,7 @@ export function simulateSurvival(
 
       const equityPct = equity / startingEquity;
       equityByDay[day].push(equityPct);
+      trace?.equity.push(equityPct);
 
       peak = Math.max(peak, equityPct);
       maxDd = Math.max(maxDd, peak > 0 ? 1 - equityPct / peak : 0);
@@ -244,6 +269,11 @@ export function simulateSurvival(
     }
     if (liquidatedAny) liquidationCount += 1;
     maxDrawdownSum += maxDd;
+
+    if (trace && options.onPath) {
+      trace.ruinedOnDay = ruinedOnDay;
+      options.onPath(trace, path);
+    }
   }
 
   const curve: SurvivalPoint[] = equityByDay.map((values, day) => ({

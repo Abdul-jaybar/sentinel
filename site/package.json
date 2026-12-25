@@ -1,0 +1,16 @@
+{
+  "name": "sentinel-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "results": "node scripts/run-results.mjs",
+    "dev": "node build.mjs && npx --yes serve dist"
+  },
+  "devDependencies": {
+    "@fontsource-variable/hubot-sans": "^6.0.0",
+    "@fontsource-variable/mona-sans": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "katex": "^0.19.2"
+  }
+}

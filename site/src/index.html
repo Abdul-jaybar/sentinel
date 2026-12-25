@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sentinel: will your account still be open next month?</title>
+<meta name="description" content="A risk engine for leveraged crypto portfolios. It plays out 2,000 possible next months from real prices, then tests its own forecasts against five years of what really happened.">
+<meta name="theme-color" content="#062024">
+<meta property="og:title" content="Sentinel: will your account still be open next month?">
+<meta property="og:description" content="2,000 possible next months for a leveraged crypto portfolio, cut from real price history. With the maths, and the tests it fails.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/hubot.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script>try{if(new URLSearchParams(location.search).get("view")==="technical"||localStorage.getItem("sentinel.view")==="technical")document.documentElement.dataset.view="technical"}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#leverage">Skip to the explanation</a>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="Sentinel, back to top">
+    <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 14 25 3M3 14 25 9M3 14h22" /><path class="hot" d="m3 14 15 10" /><circle class="hot" cx="18" cy="24" r="2.4" /></svg>
+    Sentinel
+  </a>
+  <nav aria-label="Sections">
+    <a href="#together">Together</a><a href="#futures">Futures</a><a href="#breaks">Breaking point</a><a href="#proof">Proof</a><a href="#engine">Engine</a>
+  </nav>
+  <div class="view" role="group" aria-label="How much detail to show">
+    <button type="button" data-view-set="plain" aria-pressed="true">Plain</button><button type="button" data-view-set="technical" aria-pressed="false">Technical</button>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero" aria-labelledby="h-hero">
+  <div class="field" id="field"><canvas aria-hidden="true"></canvas></div>
+  <div class="hero-copy">
+    <h1 id="h-hero">Will your account still be open next month?</h1>
+    <p class="lead">Trading crypto with borrowed money can close your account before you're proven right. Sentinel plays out 2,000 possible next months from real prices and counts the ones where you lose half your money.</p>
+  </div>
+  <div class="hero-panel">
+    <p class="answer" aria-live="polite"><strong data-v="ruinCount"></strong> <span>of 2,000 futures lose half the account</span></p>
+    <p class="answer-sub" data-v="heroSub"></p>
+    <div class="chips" id="book-chips" role="group" aria-label="Portfolio"></div>
+    <label class="slide"><span>Leverage <em>how much you borrow</em></span><output data-v="levText"></output>
+      <input type="range" id="lev" min="1" max="20" step="0.5" value="2.5" aria-label="Leverage for every position"></label>
+    <div class="hero-actions"><button type="button" class="solid" data-edit>Enter your own positions</button><a href="#leverage">How it works</a></div>
+  </div>
+</section>
+
+<section class="idea wide-text" id="leverage">
+  <div class="plain">
+    <h2>Borrowing turns a small fall into a big one</h2>
+    <p>Leverage means trading with more money than you have. At 5x, $100 of yours controls $500 of coins. The exchange puts in the other $400, and it won't lose that money for you.</p>
+    <p>So when the price drops and your $100 is almost gone, it sells your coins, takes back what it lent, and closes you out. That's a <dfn data-term="liquidation">liquidation</dfn>. If the price bounces back an hour later, you're not in it anymore.</p>
+  </div>
+  <div class="rig" id="rig-leverage">
+    <div class="stack" aria-hidden="true"><i class="lent"></i><i class="yours"></i><i class="gone"></i></div>
+    <p class="say" data-l="say" aria-live="polite"></p>
+    <label class="slide"><span>Leverage</span><output data-l="lev"></output><input type="range" id="l-lev" min="1" max="20" step="1" value="5"></label>
+    <label class="slide"><span>Price falls by</span><output data-l="drop"></output><input type="range" id="l-drop" min="0" max="60" step="0.5" value="8"></label>
+  </div>
+  <button type="button" class="open" aria-expanded="false" aria-controls="m-leverage">Show the maths</button>
+  <div class="sheet" id="m-leverage" hidden>
+    <div class="body">
+      <h3>Liquidation price</h3>
+      <p>Open <tex>q</tex> coins at price <tex>P_0</tex> with leverage <tex>L</tex>. Your margin is <tex>|q|P_0/L</tex>. The exchange closes the position once your margin plus your profit or loss falls to the maintenance requirement, a small share <tex>m</tex> of the position's value:</p>
+      <texd>\frac{|q|P_0}{L} + q\,(P - P_0)\;\le\; m\,|q|\,P</texd>
+      <p>For the price it shows next to each position, the engine uses the usual shortcut:</p>
+      <texd>P_{\text{liq}} = P_0\left(1 \mp \tfrac{1}{L} \pm m\right) \qquad \text{upper signs for longs, lower for shorts}</texd>
+      <p>The shortcut is close but not exact. At 5x it says a fall of 19.0% closes you, and solving the inequality gives 19.2%. The simulation and the ladder further down check the inequality itself on every step, so they don't depend on the shortcut.</p>
+      <table class="small"><caption>Maintenance rate the engine assumes, if you don't set one</caption><thead><tr><th scope="col">Leverage</th><th scope="col">under 5x</th><th scope="col">5x to 9x</th><th scope="col">10x to 19x</th><th scope="col">20x to 49x</th><th scope="col">50x and up</th></tr></thead><tbody><tr><th scope="row"><tex>m</tex></th><td>0.50%</td><td>1.00%</td><td>0.75%</td><td>0.50%</td><td>0.40%</td></tr></tbody></table>
+    </div>
+    <aside>
+      <h4>What it assumes</h4><p>Isolated margin: each position lives and dies on its own money. Many exchanges also offer cross margin, where positions share. No funding, fees or slippage.</p>
+      <h4>Code</h4><source-link file="cascade.ts" fn="liquidationPrice"></source-link>
+    </aside>
+    <code-view file="cascade.ts" fn="liquidationPrice"></code-view>
+  </div>
+</section>
+
+<section class="idea" id="together">
+  <div class="plain">
+    <h2 data-v="togetherTitle"></h2>
+    <p>Owning different coins feels safe because they don't all fall on the same day. In a quiet market that's partly true. When things get rough, Bitcoin's swings drown out everything else and the coins drop together, which is exactly when you needed them not to.</p>
+    <p>Sentinel measures this twice, once on calm days and once on rough ones.</p>
+    <p class="say" data-v="togetherSay"></p>
+  </div>
+  <div class="rig" id="rig-together">
+    <div class="pips" id="pips"></div>
+    <div class="heat-pair"><figure><figcaption>Calm days</figcaption><div id="heat-calm"></div></figure><figure><figcaption>Rough days</figcaption><div id="heat-stress"></div></figure></div>
+    <p class="key"><i class="ramp"></i> 0 means no link, 1 means they move as one</p>
+    <figure class="strip"><figcaption>How hard Bitcoin was swinging, day by day <span class="legend"><i class="ice"></i>calm <i class="ember"></i>rough <i class="mute"></i>in between, left out</span></figcaption><div id="vol-strip" class="chart" style="--h:96px"></div></figure>
+  </div>
+  <button type="button" class="open" aria-expanded="false" aria-controls="m-together">Show the maths</button>
+  <div class="sheet" id="m-together" hidden>
+    <div class="body">
+      <h3>Correlation by regime</h3>
+      <p>Take Bitcoin's volatility over a trailing 7 days, <tex>\hat\sigma_t</tex>. Days at or above its 75th percentile are stressed. Days at or below the median are calm. Everything between is dropped, so the two groups aren't neighbours. The correlation matrix is then estimated on each group and averaged with exposure weights:</p>
+      <texd>\bar\rho = \frac{\sum_{i&lt;j} |w_i||w_j|\,\rho_{ij}}{\sum_{i&lt;j} |w_i||w_j|}</texd>
+      <h3>Independent bets</h3>
+      <p>The number of separate bets is the exponential of the entropy of the correlation matrix's eigenvalues. <tex>N</tex> unrelated coins score <tex>N</tex>. Coins that move as one score 1.</p>
+      <texd>p_k = \frac{\lambda_k}{\sum_j \lambda_j}, \qquad N_{\text{eff}} = \exp\Big(-\sum_k p_k \ln p_k\Big)</texd>
+      <p data-v="eigen"></p>
+      <h3>The tempting method, and why it's wrong</h3>
+      <p>The obvious approach is to take Bitcoin's worst days and measure correlation there. But picking days from one end squeezes the range of Bitcoin's moves inside the sample, and that alone pulls correlation down. For two jointly normal variables, conditioning on an event <tex>A</tex> in <tex>x</tex> gives</p>
+      <texd>\rho_A = \rho\left[\rho^2 + (1-\rho^2)\,\frac{\operatorname{Var}(x)}{\operatorname{Var}(x\mid A)}\right]^{-1/2}</texd>
+      <p data-v="worstDays"></p>
+      <h3>What my method gets wrong</h3>
+      <p>The same formula cuts the other way. I pick stressed days for their big Bitcoin swings, so <tex>\operatorname{Var}(x\mid A)</tex> goes up, and correlation rises even if the link between the coins never changed.</p>
+      <p data-v="constantLink"></p>
+      <p>For a liquidation it doesn't matter why the coins fell together, only that they did. For a claim about how markets work it matters a lot, so I'm not making one.</p>
+    </div>
+    <aside>
+      <h4>Small samples</h4><p data-v="regimeSample"></p>
+      <h4>Code</h4><source-link file="regime.ts" fn="correlationRegimes"></source-link><source-link file="matrix.ts" fn="symmetricEigenvalues"></source-link>
+      <h4>Read more</h4>
+      <p><a href="https://www.federalreserve.gov/econres/ifdp/pitfalls-in-tests-for-changes-in-correlations.htm">Boyer, Gibson and Loretan (1997), Pitfalls in tests for changes in correlations</a></p>
+      <p><a href="https://www.federalreserve.gov/econres/ifdp/evaluating-correlation-breakdowns-during-periods-of-market-volatility.htm">Loretan and English (2000), Evaluating correlation breakdowns</a></p>
+      <p><a href="https://www.nber.org/papers/w7267">Forbes and Rigobon, No contagion, only interdependence</a></p>
+      <p><a href="https://infoscience.epfl.ch/record/110188?ln=en">Roy and Vetterli (2007), The effective rank</a></p>
+    </aside>
+    <code-view file="regime.ts" fn="effectiveBets"></code-view>
+  </div>
+</section>
+
+<section class="idea wide" id="futures">
+  <div class="plain split">
+    <h2>Every future is cut from real days</h2>
+    <div>
+      <p>Sentinel doesn't make up price moves. It takes the last <span data-v="lookback"></span> real days, cuts out runs of about five days, and joins them into a new month. Every coin moves exactly the way it did on those days, together.</p>
+      <p>Then your positions go through that month with the real rules on. If one gets liquidated on day 9, it stays gone on day 10. Do it 2,000 times and you can count how often it ends badly.</p>
+    </div>
+  </div>
+  <div class="rig" id="rig-splice">
+    <div class="rig-head"><p class="say" id="splice-say" aria-live="polite"></p>
+      <div class="btns"><button type="button" id="sp-next">Another future</button><button type="button" id="sp-bad">One that loses half</button></div></div>
+    <div id="splice" class="chart" style="--h:430px"></div>
+  </div>
+  <div class="rig two" id="rig-fan">
+    <figure><figcaption>Where the account goes <span class="legend"><i class="band"></i>half of futures <i class="band lite"></i>nine in ten <i class="line"></i>the middle one</span></figcaption><div id="fan" class="chart" style="--h:320px"></div></figure>
+    <figure><figcaption>Chance you still haven't lost <span data-v="ruinWord"></span></figcaption><div id="surv" class="chart" style="--h:320px"></div></figure>
+    <dl class="stats" id="fut-stats"></dl>
+  </div>
+  <button type="button" class="open" aria-expanded="false" aria-controls="m-futures">Show the maths</button>
+  <div class="sheet" id="m-futures" hidden>
+    <div class="body">
+      <h3>Stationary block bootstrap</h3>
+      <p>Let <tex>r_{i,s}</tex> be coin <tex>i</tex>'s return on historical day <tex>s</tex>, out of <tex>T</tex> days. First the average return is taken out:</p>
+      <texd>\tilde r_{i,s} = r_{i,s} - \tfrac1T\sum_{u} r_{i,u}</texd>
+      <p>Each path then walks a cursor through the history. It starts on a random day. Every day after that it jumps somewhere new with probability <tex>1/b</tex> and otherwise moves on to the next real day, wrapping at the end. Block lengths come out geometric with mean <tex>b=5</tex>.</p>
+      <texd>s_{t} = \begin{cases} U\{1,\dots,T\} &amp; \text{with probability } 1/b \\ s_{t-1}+1 \bmod T &amp; \text{otherwise}\end{cases} \qquad P_{i,t} = P_{i,t-1}\,(1+\tilde r_{i,s_t})</texd>
+      <p>One cursor drives every coin, so whatever dependence those days had, in the middle or in the tails, survives. A correlation matrix would keep only the straight-line part.</p>
+      <h3>Ruin</h3>
+      <p>A position that breaks its maintenance requirement is closed for good and adds nothing after that. Account equity <tex>E_t</tex> is the sum over positions still open. With threshold <tex>\theta</tex> and horizon <tex>H</tex>,</p>
+      <texd>\hat p = \frac1N\sum_{k=1}^{N}\mathbf 1\Big[\min_{t\le H} E^{(k)}_t/E_0 \le 1-\theta\Big]</texd>
+      <p data-v="mcError"></p>
+      <h3>Why the average return comes out</h3>
+      <p>A coin that moves 4% a day has a standard error of <tex>4\%/\sqrt{120}=0.37\%</tex> a day on its 120-day average. Over 30 days that adds up to 11%, bigger than any trend you'd hope to find. Leave it in, and a coin that fell for four months gets simulated as if it has to keep falling. The first version did that, and it scored worse than guessing. The proof section has the numbers for both.</p>
+      <div class="lab" id="lab-futures"><h4>Change the method</h4>
+        <div class="seg" data-set="drift"><span>Average return</span><button type="button" value="zero">taken out</button><button type="button" value="sample">left in</button></div>
+        <div class="seg" data-set="blockLength"><span>Average block</span><button type="button" value="1">1 day</button><button type="button" value="5">5</button><button type="button" value="10">10</button><button type="button" value="20">20</button></div>
+        <p data-v="labSay" aria-live="polite"></p></div>
+    </div>
+    <aside>
+      <h4>It's a floor, not a ceiling</h4><p>The simulation can only replay moves that are in its window. <span data-v="worstDay"></span> Nothing worse than a run of days like that can come out, so the real risk is higher than the number it prints.</p>
+      <h4>Same input, same answer</h4><p>The random seed is a hash of your positions. A risk number that changes on refresh is hard to trust.</p>
+      <h4>Code</h4><source-link file="survival.ts" fn="simulateSurvival"></source-link>
+      <h4>Read more</h4><p><a href="https://gnosis.library.ucy.ac.cy/handle/7/57533">Politis and Romano (1994), The stationary bootstrap</a></p>
+    </aside>
+    <code-view file="survival.ts" from="      // Stationary bootstrap: continue" to="        equity += positionEquity;" caption="The inner loop, once per simulated day"></code-view>
+  </div>
+</section>
+
+<section class="idea flip" id="breaks">
+  <div class="plain">
+    <h2>What breaks first</h2>
+    <p>Most apps show one liquidation price per position, each worked out alone. That hides the part that hurts: when Bitcoin drops, smaller coins usually drop further, so your positions go down in a sequence.</p>
+    <p>Drag Bitcoin down and watch the order.</p>
+    <label class="slide big"><span>Bitcoin falls</span><output id="btc-out"></output><input type="range" id="btc" min="0" max="60" step="0.5" value="20"></label>
+    <p class="say" id="ladder-say" aria-live="polite"></p>
+  </div>
+  <div class="rig">
+    <div id="ladder" class="chart" style="--h:360px"></div>
+    <ul class="hulls" id="hulls"></ul>
+  </div>
+  <div class="rig full" id="rig-stress">
+    <h3>The same positions in real crashes</h3>
+    <div class="scroll"><table id="stress"></table></div>
+  </div>
+  <button type="button" class="open" aria-expanded="false" aria-controls="m-breaks">Show the maths</button>
+  <div class="sheet" id="m-breaks" hidden>
+    <div class="body">
+      <h3>Liquidation ladder</h3>
+      <p>Walk Bitcoin down in steps of 0.5% to -60%. At each step <tex>x</tex>, every coin moves by its own beta, estimated by least squares on the same window:</p>
+      <texd>P_i(x) = P_i\,(1+\beta_i x), \qquad \beta_i = \frac{\operatorname{Cov}(r_i, r_{\text{BTC}})}{\operatorname{Var}(r_{\text{BTC}})}</texd>
+      <p data-v="betas"></p>
+      <p>Once a position breaks its maintenance requirement it stays closed for the rest of the walk. The interesting output is how many go at the same step.</p>
+      <h3>Stress scenarios</h3>
+      <p>Rows marked <b>measured</b> use each coin's actual return over those dates. No beta, no model. A crash only counts as measured if the data covers every coin you hold. Otherwise it's <b>assumed</b>: Bitcoin's move, times beta, times an amplifier <tex>a</tex> between 1.1 and 1.5, because betas tend to rise in a panic.</p>
+      <texd>\text{shock}_i = \beta_i \cdot a \cdot x_{\text{BTC}}</texd>
+      <p>The amplifiers are my judgement, not estimates, so read assumed rows as rough. A multi-day crash is applied as one move, which skips anything that happened in between.</p>
+    </div>
+    <aside>
+      <h4>Where it's wrong</h4><p>Beta is a straight line fitted to ordinary days. Real crashes scatter around it. And a real cascade moves the price further as positions get dumped, which this doesn't model.</p>
+      <h4>Code</h4><source-link file="cascade.ts" fn="buildCascade"></source-link><source-link file="stress.ts" fn="resolveScenarios"></source-link>
+    </aside>
+  </div>
+</section>
+
+<section class="idea pair" id="damage">
+  <div class="col">
+    <h2>Which position does the damage</h2>
+    <p>The biggest position isn't always the dangerous one. Look only at the worst days for the whole account, then ask who caused the losses on those days.</p>
+    <p class="say" data-v="damageSay"></p>
+    <div class="rig"><p class="legend"><i class="mute"></i>share of your money at work <i class="ice"></i>share of worst-day losses <i class="ember"></i>and it's more than its size</p><div id="damage-chart" class="chart" style="--h:320px"></div></div>
+  </div>
+  <div class="col">
+    <h2>The cheapest fix</h2>
+    <p>"You have too much risk" isn't advice. Sentinel tries trimming, closing or adding money to each position, reruns the simulation for every change, and ranks them by how much risk each one removes for what it costs.</p>
+    <p class="say" id="fix-say" aria-live="polite"></p>
+    <ol class="fixes" id="fixes"></ol>
+  </div>
+  <button type="button" class="open" aria-expanded="false" aria-controls="m-damage">Show the maths</button>
+  <div class="sheet" id="m-damage" hidden>
+    <div class="body">
+      <h3>Splitting expected shortfall</h3>
+      <p>Expected shortfall is the average loss on the worst 5% of days. It scales with position size, so Euler's theorem splits it across positions with nothing left over:</p>
+      <texd>\text{ES} = \sum_i n_i\cdot\big(-\mathbb E[\,r_i \mid \text{portfolio loss in its worst 5\%}\,]\big)</texd>
+      <p>where <tex>n_i</tex> is the dollar size of position <tex>i</tex>, negative for shorts. <span data-v="eulerCheck"></span></p>
+      <h3>Ranking the fixes</h3>
+      <p>For each position the engine tries cutting it by 25%, 50% and 100%, halving its leverage, and moving it to spot by adding margin. Each change gets a score:</p>
+      <texd>\text{efficiency} = \frac{\hat p_{\text{before}}-\hat p_{\text{after}}}{\text{exposure closed}/\text{gross} \;+\; \text{margin added}/\text{equity}}</texd>
+      <p>Ranking by raw reduction would always say "close everything". The list keeps one change per position and mixes the kinds of change, so you get real choices.</p>
+      <p data-v="fixNoise"></p>
+    </div>
+    <aside>
+      <h4>Code</h4><source-link file="var.ts" fn="componentExpectedShortfall"></source-link><source-link file="prescribe.ts" fn="prescribeActions"></source-link>
+      <h4>Read more</h4><p><a href="https://arxiv.org/pdf/0708.2542">Tasche (2007), Capital allocation: the Euler principle</a></p>
+    </aside>
+  </div>
+</section>
+
+<section class="idea pair" id="badday">
+  <div class="col">
+    <h2>How bad is one bad day</h2>
+    <p>Banks answer this with <dfn data-term="var">value at risk</dfn>: a loss you should only beat on one day in a hundred. There's more than one way to work it out, and they don't agree.</p>
+    <p class="say" data-v="badSay"></p>
+    <div class="rig"><div id="hist" class="chart" style="--h:300px"></div></div>
+  </div>
+  <div class="col">
+    <h2>It only has to touch once</h2>
+    <p>You can be right about where the price ends up and still lose. If it dips to your liquidation price for a moment on the way, you're out.</p>
+    <p class="say" id="touch-say" aria-live="polite"></p>
+    <div class="rig"><div class="chips" id="touch-chips" role="group" aria-label="Position"></div><p class="legend"><i class="ember"></i>touches it at some point <i class="ice"></i>is below it at the end</p><div id="touch" class="chart" style="--h:246px"></div></div>
+  </div>
+  <button type="button" class="open" aria-expanded="false" aria-controls="m-badday">Show the maths</button>
+  <div class="sheet" id="m-badday" hidden>
+    <div class="body">
+      <h3>Three value-at-risk models</h3>
+      <p>With daily profit and loss <tex>x_t</tex>, mean <tex>\mu</tex>, <tex>\sigma=\sqrt{n^\top\Sigma\,n}</tex> from the covariance matrix, and <tex>\alpha=1\%</tex>:</p>
+      <texd>\begin{aligned} \text{historical:}&amp;\quad -Q_\alpha(x_1,\dots,x_T) \\ \text{normal:}&amp;\quad -(\mu + z_\alpha\sigma) \\ \text{Cornish-Fisher:}&amp;\quad -(\mu + z_{\text{cf}}\,\sigma)\end{aligned}</texd>
+      <p>Cornish-Fisher bends the normal quantile using the skew <tex>S</tex> and excess kurtosis <tex>K</tex> of the data, which is how it accounts for fat tails:</p>
+      <texd>z_{\text{cf}} = z + \frac{(z^2-1)S}{6} + \frac{(z^3-3z)K}{24} - \frac{(2z^3-5z)S^2}{36}</texd>
+      <p data-v="cfSay"></p>
+      <h3>Chance of a touch</h3>
+      <p>If the log price is a random walk with no drift and daily volatility <tex>\sigma</tex>, the reflection principle says every path that ends below a barrier <tex>B</tex> has a mirror twin that touched it and came back. So the chance of touching is exactly twice the chance of ending there:</p>
+      <texd>\Pr\Big(\min_{t\le T} S_t \le B\Big) = 2\,\Phi\!\left(\frac{\ln(B/S_0)}{\sigma\sqrt T}\right)</texd>
+    </div>
+    <aside>
+      <h4>What it assumes</h4><p>The touch formula uses constant volatility and normal moves. Real crypto has fatter tails, so for levels far away the true chance is higher. The simulation above doesn't share that weakness, but it only checks once a day.</p>
+      <h4>Why show three</h4><p>If the historical number sits well above the normal one, the risk is packed into a few awful days and any model built on volatility alone will miss it.</p>
+      <h4>Code</h4><source-link file="var.ts" fn="computeVar"></source-link><source-link file="stats.ts" fn="cornishFisherQuantile"></source-link><source-link file="performance.ts" fn="computeLiquidationRisk"></source-link>
+    </aside>
+    <code-view file="stats.ts" fn="cornishFisherQuantile"></code-view>
+  </div>
+</section>
+
+<section class="idea wide proof" id="proof">
+  <div class="plain split">
+    <h2>Is any of this right?</h2>
+    <div>
+      <p>Most risk tools never check. So I took Sentinel back to <span data-v="proofStart"></span> and made it forecast the next 30 days using only what it could have known that morning. Then I moved it three days forward and did it again, all the way to September 2026, and compared every forecast with what really happened.</p>
+      <p>Pick a date. The faint lines are the futures it imagined. The bright one is what the account did.</p>
+    </div>
+  </div>
+  <div class="rig" id="rig-time">
+    <div class="rig-head"><p class="say" id="time-say" aria-live="polite"></p><div class="btns" id="time-jumps"></div></div>
+    <div id="replay" class="field small"><canvas aria-hidden="true"></canvas></div>
+    <figure><figcaption>Forecast chance of losing half, for every starting date <span class="legend"><i class="ice"></i>forecast <i class="ember"></i>it really happened</span></figcaption>
+      <div id="timeline" class="chart" style="--h:150px"></div>
+      <input type="range" id="time" class="scrub" min="0" max="10" value="0" aria-label="Starting date"></figure>
+    <div class="rerun" id="rerun"></div>
+  </div>
+  <div class="rig two verdicts">
+    <figure><figcaption>When it says 25%, does it happen 25% of the time? <span class="legend"><i class="ice"></i>now <i class="hollow"></i>first version</span></figcaption><div id="reliab" class="chart" style="--h:360px"></div></figure>
+    <div class="reading"><p class="say" data-v="calSay"></p>
+      <p>The first version was worse than guessing. It looked at a coin that had dropped for four months and assumed it would keep dropping. Taking that trend out is what fixed it.</p>
+      <p data-v="skillPlain"></p>
+      <p>It's still a small edge. The last four months help a little in guessing the next one, and no more than that.</p></div>
+  </div>
+  <div class="rig" id="rig-var">
+    <div class="rig-head"><div><h3>The bad-day limit, tested every day</h3><p class="say" id="var-say" aria-live="polite"></p></div>
+      <div class="btns col"><div class="seg" id="var-model"><button type="button" value="historical">Historical</button><button type="button" value="parametric">Normal</button><button type="button" value="cornish-fisher">Fat-tail</button></div><div class="seg" id="var-conf"><button type="button" value="99">1 day in 100</button><button type="button" value="95">1 in 20</button></div></div></div>
+    <div id="var-strip" class="chart" style="--h:260px"></div>
+    <div class="scroll"><table id="var-table"></table></div>
+  </div>
+  <button type="button" class="open" aria-expanded="false" aria-controls="m-proof">Show the maths</button>
+  <div class="sheet" id="m-proof" hidden>
+    <div class="body">
+      <h3>Survival forecasts</h3>
+      <p>At each starting date the engine fits on the previous 120 days and simulates 400 paths. The next 30 real days are then replayed through the same liquidation rules to get the outcome <tex>o\in\{0,1\}</tex>. Forecasts <tex>p</tex> are scored with the Brier score, and skill is measured against always predicting the average rate <tex>\bar o</tex>:</p>
+      <texd>\text{BS} = \frac1n\sum (p_k-o_k)^2, \qquad \text{skill} = 1-\frac{\text{BS}}{\frac1n\sum(\bar o-o_k)^2}</texd>
+      <div class="scroll"><table id="skill"></table></div>
+      <p data-v="skillTech"></p>
+      <h3>How much evidence is that?</h3>
+      <p data-v="overlap"></p>
+      <h3>Value-at-risk tests</h3>
+      <p>Each model is refitted every day on the previous 120, and a miss is a day whose loss beat the limit. Kupiec's test asks if the number of misses <tex>x</tex> out of <tex>n</tex> fits the promised rate <tex>\alpha</tex>, with <tex>\hat\pi=x/n</tex>:</p>
+      <texd>\text{LR}_{\text{uc}} = -2\ln\frac{(1-\alpha)^{n-x}\alpha^x}{(1-\hat\pi)^{n-x}\hat\pi^x}\;\sim\;\chi^2_1</texd>
+      <p>Christoffersen's test asks if misses bunch together. It treats them as a two-state Markov chain and compares the chance of a miss after a miss, <tex>\hat\pi_{11}</tex>, with the chance after a normal day, <tex>\hat\pi_{01}</tex>:</p>
+      <texd>\text{LR}_{\text{ind}} = -2\ln\frac{(1-\hat\pi)^{n_{00}+n_{10}}\,\hat\pi^{\,n_{01}+n_{11}}}{(1-\hat\pi_{01})^{n_{00}}\hat\pi_{01}^{\,n_{01}}(1-\hat\pi_{11})^{n_{10}}\hat\pi_{11}^{\,n_{11}}}\;\sim\;\chi^2_1</texd>
+      <p>The verdict uses both added together, against <tex>\chi^2_2</tex>. Pass means the p-value is at least 5%, marginal is between 1% and 5%, and fail is under 1%. Ten misses spread over a year is a working model. Ten in ten days is a closed account, and only the second test can tell them apart.</p>
+    </div>
+    <aside>
+      <h4>The books being tested</h4><p>Four portfolios, each opened fresh with $10,000 at every starting date with the same mix and leverage. Each is tested over the days when all its coins were trading.</p>
+      <h4>Passing isn't proof</h4><p>Looking well calibrated on this little data doesn't prove a model right. Looking badly calibrated does show it's wrong. That's what the test is good for.</p>
+      <h4>Code</h4><source-link file="backtest.ts" fn="calibrateSurvival"></source-link><source-link file="backtest.ts" fn="kupiecTest"></source-link><source-link file="backtest.ts" fn="christoffersenIndependence"></source-link>
+      <h4>Read more</h4><p>Kupiec (1995), Techniques for verifying the accuracy of risk measurement models</p><p><a href="https://econpapers.repec.org/RePEc:ier:iecrev:v:39:y:1998:i:4:p:841-62">Christoffersen (1998), Evaluating interval forecasts</a></p><p>Brier (1950), Verification of forecasts expressed in terms of probability</p>
+    </aside>
+    <code-view file="backtest.ts" fn="christoffersenIndependence"></code-view>
+  </div>
+</section>
+
+<section class="idea limits" id="limits">
+  <div class="plain"><h2>What it can't see</h2>
+  <p>Sentinel only knows daily closing prices. Treat every number here as the least that can go wrong, and use it to compare portfolios with each other more than to predict one.</p></div>
+  <ul>
+    <li><b>An exchange going under.</b> If FTX holds your coins, none of this maths helps.</li>
+    <li><b>A crash bigger than its history.</b> It can only replay moves that already happened.</li>
+    <li><b>Anything inside a day.</b> A dip at noon that recovers by midnight never shows up, but it can still close you out.</li>
+    <li><b>Fees, funding and slippage.</b> Real liquidations sell into a falling market and cost more.</li>
+    <li><b>Shared margin.</b> It treats every position as separate, and not every exchange does.</li>
+    <li><b>Stablecoins or price feeds breaking.</b> It assumes a dollar stays a dollar.</li>
+  </ul>
+</section>
+
+<section class="idea" id="engine">
+  <div class="plain">
+    <h2>No libraries, every formula written out</h2>
+    <p>The eigenvalue solver, the normal distribution, the bootstrap and the statistical tests are all in one folder of plain TypeScript, checked against known answers. I wanted to be able to explain every number line by line.</p>
+    <p>That same code is running in your browser right now. Nothing you type here leaves your device.</p>
+    <dl class="stats" id="engine-stats"><div><dt>tests</dt><dd><build-count what="tests"></build-count></dd></div><div><dt>lines of engine</dt><dd><build-count what="lines"></build-count></dd></div><div><dt>libraries it needs</dt><dd>0</dd></div></dl>
+    <p><a class="solid" href="https://github.com/Abdul-jaybar/sentinel">Read the code on GitHub</a></p>
+  </div>
+  <div class="bugs">
+    <h3>Mistakes that taught me the most</h3>
+    <details open><summary>A drawdown of -335%</summary><p>An early chart kept every position's dollar size fixed while the account shrank. That quietly adds leverage after every loss, and it let a portfolio with no borrowing go to zero, which can't happen. Now the number of coins stays fixed, liquidations apply, and the account stops at zero.</p></details>
+    <details><summary>Getting liquidated showed up as a profit</summary><p>If a position had already lost more than its margin, the stress test counted closing it as a gain. One portfolio made 109% in the LUNA crash. You can't get back money that's gone, so that loss now stops at zero.</p></details>
+    <details><summary>The forecast was betting on trends</summary><p>It simulated the last four months' direction as if it would continue. <span data-v="trendBug"></span> I only found it because the model was being tested against what really happened.</p></details>
+    <details><summary>Six price histories that didn't line up</summary><p>Coins come back with different start dates, gaps and timestamps. Build a correlation from rows that are off by a day and you get a clean-looking wrong answer. Prices are now matched by calendar day, and a coin with too many holes gets dropped and reported.</p></details>
+  </div>
+  <button type="button" class="open" aria-expanded="false" aria-controls="m-engine">Show the files</button>
+  <div class="sheet" id="m-engine" hidden>
+    <div class="body"><h3>The engine, file by file</h3><module-table></module-table></div>
+    <aside><h4>Data</h4><p>Coinbase daily closes for ten coins, saved in the repo so results don't change when an exchange revises old prices. BTC, ETH and LINK start in February 2020, the rest when Coinbase listed them. The last close is 24 September 2026.</p>
+    <h4>This site</h4><p>A static page that bundles the engine from the same repo and runs it in a web worker. The backtest numbers are rebuilt by <code>npm run results</code>, and a test fails if they no longer match the engine.</p>
+    <h4>The app</h4><p>The repo also has the full Next.js app, with live CoinGecko prices, alerts and a written assessment.</p></aside>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p class="by">Built by Abdullah Noaman, with a $1,000 grant from the Youth Creativity Fund.</p>
+  <p>This is a student project for learning about risk. It isn't financial advice, and nothing here tells you to buy or sell anything.</p>
+  <p><a href="https://github.com/Abdul-jaybar/sentinel">Code</a> <a href="#top">Back to top</a></p>
+</footer>
+
+<div class="dock" id="dock" hidden>
+  <p><span data-v="bookName"></span> <span class="dim" data-v="levText"></span></p>
+  <p class="risk"><b data-v="ruinPct"></b> <span>chance of losing <span data-v="ruinWord"></span></span></p>
+  <button type="button" class="solid" data-edit>Change</button>
+</div>
+
+<dialog id="editor" aria-labelledby="ed-title">
+  <form method="dialog">
+    <h2 id="ed-title">Your positions</h2>
+    <p>Every chart on the page reruns on what you enter. Positions open at the last price in the data, and nothing leaves your device.</p>
+    <div class="chips" id="ed-books" role="group" aria-label="Start from"></div>
+    <div id="ed-rows"></div>
+    <button type="button" class="ghost" id="ed-add">Add a position</button>
+    <div class="ed-set">
+      <label>Lose this much and it counts<select id="ed-ruin"><option value="0.2">20%</option><option value="0.3">30%</option><option value="0.5">Half</option><option value="0.7">70%</option><option value="0.9">90%</option></select></label>
+      <label>Look ahead<select id="ed-horizon"><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option></select></label>
+      <label>Learn from the last<select id="ed-lookback"><option value="90">90 days</option><option value="120">120 days</option><option value="180">180 days</option><option value="365">1 year</option><option value="1000">1,000 days</option></select></label>
+    </div>
+    <p class="err" id="ed-err" role="alert"></p>
+    <div class="ed-foot"><button type="button" class="solid" id="ed-run">Run it</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+<div id="tip" role="tooltip" hidden></div>
+<noscript><p class="noscript">The charts need JavaScript, because they run the engine in your browser. The text and formulas work without it.</p></noscript>
+<script type="module" src="/main.js"></script>
+</body>
+</html>
