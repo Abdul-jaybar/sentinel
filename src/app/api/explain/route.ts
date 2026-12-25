@@ -17,6 +17,8 @@ Rules:
 - Keep answers under 200 words unless asked for detail.
 - This is a risk model built on 90 days of history and a bootstrap simulation. Be honest about what it cannot see: unprecedented events, venue failure, depegs, and liquidity gaps are outside the model.`;
 
+const DEFAULT_MODEL = "claude-sonnet-5-6";
+
 /**
  * Optional conversational layer over the deterministic narrator.
  *
@@ -51,6 +53,7 @@ export async function POST(request: Request) {
   }
 
   const { question, context } = parsed.data;
+  const model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
 
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -61,8 +64,13 @@ export async function POST(request: Request) {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-4-5",
-        max_tokens: 800,
+        model,
+        // Room for the model's thinking as well as the answer, which the
+        // prompt keeps under 200 words.
+        max_tokens: 4000,
+        // Low effort suits a short explanation. Some older models reject the
+        // setting, so it is left off when ANTHROPIC_MODEL picks another one.
+        ...(model === DEFAULT_MODEL && { output_config: { effort: "low" } }),
         system: SYSTEM_PROMPT,
         messages: [
           {
@@ -86,12 +94,21 @@ export async function POST(request: Request) {
 
     const data = (await res.json()) as {
       content: { type: string; text?: string }[];
+      stop_reason: string;
     };
     const text = data.content
       .filter((c) => c.type === "text")
       .map((c) => c.text ?? "")
       .join("\n")
       .trim();
+
+    if (!text || data.stop_reason === "refusal") {
+      console.error("[explain] no answer, stop reason", data.stop_reason);
+      return NextResponse.json(
+        { error: "The co-pilot couldn't answer that. Try asking it another way." },
+        { status: 502 },
+      );
+    }
 
     return NextResponse.json({ answer: text });
   } catch (error) {

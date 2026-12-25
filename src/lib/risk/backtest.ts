@@ -417,6 +417,8 @@ export function calibrateSurvival(
     pathsPerOrigin?: number;
     ruinThreshold?: number;
     bins?: number;
+    /** Passed to the simulation. "sample" scores the forecasts with the drift left in. */
+    drift?: "zero" | "sample";
   } = {},
 ): SurvivalCalibration | null {
   const horizonDays = options.horizonDays ?? 30;
@@ -453,6 +455,7 @@ export function calibrateSurvival(
       horizonDays,
       paths: pathsPerOrigin,
       ruinThreshold,
+      drift: options.drift,
       // Vary the seed by origin so successive forecasts are not the same draw
       // replayed; the run stays fully deterministic for a given portfolio.
       seed: origin,

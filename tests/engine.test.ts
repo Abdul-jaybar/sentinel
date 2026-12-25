@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { Position, PriceSeries } from "@/lib/types";
+import type { Position, PricedPosition, PriceSeries } from "@/lib/types";
 import { buildReport, pricePositions } from "@/lib/risk/engine";
 import { alignSeries, portfolioPnlSeries, simpleReturns } from "@/lib/risk/returns";
 import { effectiveBets } from "@/lib/risk/regime";
 import { buildCascade, liquidationPrice } from "@/lib/risk/cascade";
 import { computeVar } from "@/lib/risk/var";
 import { symmetricEigenvalues } from "@/lib/risk/matrix";
-import { simulateSurvival, mulberry32 } from "@/lib/risk/survival";
+import { simulateSurvival, mulberry32, withoutDrift } from "@/lib/risk/survival";
 import { runStressTests, type Scenario } from "@/lib/risk/stress";
 
 const DAY = 86_400_000;
@@ -481,5 +481,38 @@ describe("stress tests", () => {
     const [result] = runStressTests(priced, { bitcoin: 1 }, 100, [rally]);
     expect(result.liquidated).toEqual(["BTC"]);
     expect(result.pnl).toBe(0);
+  });
+});
+
+describe("survival without drift", () => {
+  const position: PricedPosition = pricePositions(
+    [{ id: "p", coinId: "x", symbol: "X", quantity: 1, entryPrice: 100, leverage: 3, venue: "perp" }],
+    { x: 100 },
+  )[0];
+  // Same daily swings, but one history was climbing and the other falling.
+  const rng = mulberry32(7);
+  const swings = Array.from({ length: 120 }, () => (rng() - 0.5) * 0.1);
+  const climbing = [swings.map((r) => r + 0.008)];
+  const falling = [swings.map((r) => r - 0.008)];
+
+  it("removes the average and nothing else", () => {
+    const [row] = withoutDrift(climbing);
+    expect(row.reduce((a, b) => a + b, 0)).toBeCloseTo(0, 10);
+    for (let i = 1; i < row.length; i++) {
+      expect(row[i] - row[i - 1]).toBeCloseTo(climbing[0][i] - climbing[0][i - 1], 10);
+    }
+  });
+
+  it("gives the same forecast whichever way the last few months went", () => {
+    const run = (history: number[][], drift?: "sample") =>
+      simulateSurvival([position], history, { paths: 1500, drift }).ruinProbability;
+    expect(run(climbing)).toBeCloseTo(run(falling), 6);
+    expect(run(falling, "sample") - run(climbing, "sample")).toBeGreaterThan(0.2);
+  });
+
+  it("still sees more risk in a wilder market", () => {
+    const wilder = [swings.map((r) => r * 1.6)];
+    expect(simulateSurvival([position], wilder, { paths: 1500 }).ruinProbability)
+      .toBeGreaterThan(simulateSurvival([position], [swings], { paths: 1500 }).ruinProbability);
   });
 });

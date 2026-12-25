@@ -1,6 +1,6 @@
 import type { PricedPosition } from "@/lib/types";
 import { defaultMaintenanceMarginRate } from "./cascade";
-import { quantile } from "./stats";
+import { mean, quantile } from "./stats";
 
 export interface SurvivalPoint {
   day: number;
@@ -61,6 +61,24 @@ export function seedFromPositions(positions: PricedPosition[]): number {
 }
 
 /**
+ * Take the average daily return out of each asset's history, leaving the
+ * volatility, the tails and the way assets move together untouched.
+ *
+ * Over a 120-day window the standard error of a crypto asset's mean return is
+ * about as large as any plausible value of the mean itself, so the average is
+ * nearly all noise. Compounded over a 30-day horizon that noise is large: after
+ * a bad quarter the bootstrap forecasts another bad quarter, and after a good
+ * one it forecasts safety. That is a trend-following bet nobody asked for, and
+ * it is what made the forecasts too spread out in the walk-forward test.
+ */
+export function withoutDrift(returnMatrix: number[][]): number[][] {
+  return returnMatrix.map((row) => {
+    const average = mean(row);
+    return row.map((r) => r - average);
+  });
+}
+
+/**
  * Monte Carlo survival analysis via stationary block bootstrap.
  *
  * Why block bootstrap rather than a Gaussian / Cholesky simulation:
@@ -87,6 +105,12 @@ export function simulateSurvival(
     ruinThreshold?: number;
     blockLength?: number;
     /**
+     * "zero" (the default) takes each asset's average return out of the history
+     * before resampling. "sample" leaves it in, which bets that the last few
+     * months' trend carries on. See `withoutDrift`.
+     */
+    drift?: "zero" | "sample";
+    /**
      * Override the portfolio-derived seed. Used by the walk-forward backtest so
      * successive origins are not the same draw replayed against different data;
      * left unset everywhere else, which is what makes a given portfolio always
@@ -99,6 +123,7 @@ export function simulateSurvival(
   const paths = options.paths ?? 2000;
   const ruinThreshold = options.ruinThreshold ?? 0.5;
   const blockLength = options.blockLength ?? 5;
+  const history = options.drift === "sample" ? returnMatrix : withoutDrift(returnMatrix);
 
   const nAssets = positions.length;
   const nDays = returnMatrix[0]?.length ?? 0;
@@ -171,7 +196,7 @@ export function simulateSurvival(
 
       for (let i = 0; i < nAssets; i++) {
         if (!alive[i]) continue;
-        const r = returnMatrix[i]?.[cursor] ?? 0;
+        const r = history[i]?.[cursor] ?? 0;
         prices[i] = prices[i] * (1 + r);
       }
 

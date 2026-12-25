@@ -10,6 +10,10 @@ import {
   runBacktest,
 } from "@/lib/risk/backtest";
 import { mulberry32 } from "@/lib/risk/survival";
+import { datasetFullHistory } from "@/lib/market/dataset";
+import { instantiate, PRESETS } from "@/lib/presets";
+import { pricePositions } from "@/lib/risk/engine";
+import { alignSeries } from "@/lib/risk/returns";
 
 /**
  * Known-answer tests.
@@ -309,9 +313,12 @@ describe("survival calibration", () => {
   it("predicts near-certain ruin for a book that always collapses", () => {
     // Every window is a steep decline, so both forecast and outcome should be
     // ~1 and the Brier score should be near zero.
+    // This history is nothing but trend, so the trend has to be left in for the
+    // forecast to see it.
     const doomed = [new Array(600).fill(-0.04)];
     const levered = position({ leverage: 3, initialMargin: 100 / 3, equity: 100 / 3 });
     const c = calibrateSurvival([levered], doomed, {
+      drift: "sample",
       trainWindow: 150,
       stride: 25,
       pathsPerOrigin: 100,
@@ -344,4 +351,21 @@ describe("runBacktest", () => {
     expect(report.bestEstimator).toBeNull();
     expect(report.summary).toContain("Not enough history");
   });
+});
+
+describe("survival forecasts on the committed dataset", () => {
+  // The three presets that use leverage. The spot one is never ruined, so it has nothing to score.
+  for (const preset of PRESETS.filter((p) => p.id !== "spot-hodl")) {
+    it(`beats guessing the average rate: ${preset.name}`, () => {
+      const series = datasetFullHistory(preset.positions.map((p) => p.coinId));
+      const last = Object.fromEntries(series.map((s) => [s.coinId, s.prices[s.prices.length - 1]]));
+      const { returns } = alignSeries(series);
+      const priced = pricePositions(instantiate(preset), last).filter((p) => returns[p.coinId]);
+      const matrix = priced.map((p) => returns[p.coinId]);
+      const score = (drift: "zero" | "sample") =>
+        calibrateSurvival(priced, matrix, { drift, stride: 6, pathsPerOrigin: 200 })!.brierSkillScore;
+      expect(score("zero")).toBeGreaterThan(0);
+      expect(score("zero")).toBeGreaterThan(score("sample"));
+    }, 30_000);
+  }
 });

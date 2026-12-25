@@ -69,6 +69,8 @@ I chose this over the usual approach of drawing random returns from a normal dis
 2. Using chunks of consecutive days keeps losing streaks intact. Accounts get liquidated by several bad days in a row, not by one.
 3. It never invents a move that hasn't happened.
 
+Each coin's average daily return is taken out of the history first, so the simulation has no opinion about direction. A few months of data can't tell a real trend from luck, and leaving the average in made the forecasts bet that the last few months would repeat. The results below show what that cost.
+
 The downside of point 3 is that it can't produce a crash bigger than the worst one in the data. So the risk it reports is a minimum, not a maximum, and the UI says so next to the chart.
 
 The random seed comes from the portfolio itself, so the same portfolio always gives the same numbers. A risk number that changes every time you refresh is hard to trust.
@@ -151,14 +153,20 @@ The fat-tail adjustment is the only 99% model that passes on every preset. The p
 
 **30-day survival forecast (ruin means losing half the account), about 60 independent 30-day windows:**
 
-| Preset | Average forecast | Actual rate | Brier skill vs. base rate |
-|---|---|---|---|
-| The diversified alt book | 16.2% | 16.0% | −0.06 |
-| Levered majors | 15.3% | 16.0% | −0.06 |
-| Long alts / short BTC | 29.9% | 28.0% | −0.03 |
-| Unlevered spot | 0.2% | 0% | n/a (never happened) |
+| Preset | Average forecast | Actual rate | Brier skill vs. base rate | Skill with the trend left in |
+|---|---|---|---|---|
+| The diversified alt book | 14.5% | 14.5% | +0.05 | −0.06 |
+| Levered majors | 15.5% | 15.7% | +0.03 | −0.06 |
+| Long alts / short BTC | 33.4% | 31.6% | +0.02 | −0.05 |
+| Unlevered spot | 0.1% | 0% | n/a (never happened) | n/a |
 
-On average the forecasts are close to what happened. Case by case, though, they are slightly worse than just predicting the average rate every time (a negative skill score). The reliability curve shows why: when the model said 40-60%, ruin actually happened only about 8-19% of the time, and when it said under 20%, it happened a bit more often than predicted. So the model spreads its forecasts out too much. That's the main thing to improve.
+(Positions are valued at the last closes in the dataset. With live prices the numbers move a little.)
+
+The first version scored worse than simply predicting the average rate every time. It was too sure of itself: when it said 40-60% on the levered majors, ruin happened 8% of the time. The cause was drift. A coin that had fallen for four months was simulated as if it would keep falling, and one that had risen as if it was safe.
+
+Taking the average return out fixed that. The skill is now positive on every levered preset, and what the model says in each band is close to what happened: on the alt book, forecasts averaging 11% came true 11% of the time, and forecasts averaging 25% came true 26% of the time. It also beat the old version on every levered preset in each half of the data, and with 60 and 250-day training windows, so it isn't tuned to this one setup.
+
+The skill is still small. Knowing the last 120 days helps a little in guessing the next 30, and no more than that. With shorter or longer training windows some presets drop slightly below zero again.
 
 To rerun these, start the app, load a preset, and click **Run validation**.
 
