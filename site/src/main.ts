@@ -60,7 +60,7 @@ const fill = (values: Record<string, string>) => {
 const heroCanvas = $<HTMLCanvasElement>("#field canvas");
 const heroBox = (): FieldBox => {
   const wide = heroCanvas.clientWidth > 760;
-  return { left: wide ? Math.max(24, heroCanvas.clientWidth * 0.335) : 16, right: wide ? 24 : 12, top: wide ? 64 : 8, bottom: wide ? 40 : 30, max: 2, hist: wide ? 96 : 44, alpha: wide ? 0.11 : 0.08 };
+  return { left: wide ? Math.max(24, heroCanvas.clientWidth * 0.335) : 16, right: wide ? 24 : 12, top: wide ? 64 : 8, bottom: wide ? 40 : 30, max: 2, hist: wide ? 96 : 44, alpha: wide ? 0.11 : 0.045 };
 };
 const fieldData = (f: Futures): FieldData => ({
   steps: f.steps, count: f.ruinDay.length, money: money(),
