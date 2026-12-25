@@ -401,7 +401,7 @@ function paintReport() {
       rule(4, h - 26, w - 4, h - 26, C.ink3) +
       order.map(([name, v], i) => {
         const ly = 16 + i * 24;
-        return `<path d="M${x(-v).toFixed(1)} ${h - 26}V${ly - 4}H${(x(-v) + 10).toFixed(1)}" fill="none" stroke="${C.ink2}" stroke-width="1.5" stroke-dasharray="6 4"/>` + text(x(-v) + 15, ly, `${name}: lose ${usd(v)}`, { c: C.ink });
+        return `<path d="M${x(-v).toFixed(1)} ${h - 26}V${ly - 4}H${(x(-v) + 10).toFixed(1)}" fill="none" stroke="${C.ink2}" stroke-width="1.5"/>` + text(x(-v) + 15, ly, `${name}: lose ${usd(v)}`, { c: C.ink });
       }).join("") +
       text(4, h - 7, `${usd(-reach)} in a day`, { c: C.ink3 }) + text(w / 2, h - 7, "$0", { a: "middle", c: C.ink3 }) + text(w - 4, h - 7, `+${usd(reach)}`, { a: "end", c: C.ink3 });
   });

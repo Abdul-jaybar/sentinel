@@ -162,7 +162,7 @@
         <p data-v="labSay" aria-live="polite"></p></div>
     </div>
     <aside>
-      <h4>It's a floor, not a ceiling</h4><p>The simulation can only replay moves that are in its window. <span data-v="worstDay"></span> Nothing worse than a run of days like that can come out, so the real risk is higher than the number it prints.</p>
+      <h4>It's a floor, not a ceiling</h4><p>The simulation can only replay moves that are in its window. <span data-v="worstDay"></span> Nothing worse than a run of days like that can come out. Read the number as a minimum.</p>
       <h4>Same input, same answer</h4><p>The random seed is a hash of your positions. A risk number that changes on refresh is hard to trust.</p>
       <h4>Code</h4><source-link file="survival.ts" fn="simulateSurvival"></source-link>
       <h4>Read more</h4><p><a href="https://gnosis.library.ucy.ac.cy/handle/7/57533">Politis and Romano (1994), The stationary bootstrap</a></p>
@@ -393,8 +393,7 @@
       <label>Look ahead<select id="ed-horizon"><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option></select></label>
       <label>Learn from the last<select id="ed-lookback"><option value="90">90 days</option><option value="120">120 days</option><option value="180">180 days</option><option value="365">1 year</option><option value="1000">1,000 days</option></select></label>
     </div>
-    <p class="err" id="ed-err" role="alert"></p>
-    <div class="ed-foot"><button type="button" class="solid" id="ed-run">Run it</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
+    <div class="ed-foot"><p class="err" id="ed-err" role="alert"></p><button type="button" class="solid" id="ed-run">Run it</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
   </form>
 </dialog>
 <div id="tip" role="tooltip" hidden></div>
