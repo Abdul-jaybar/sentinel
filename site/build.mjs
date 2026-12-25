@@ -10,7 +10,8 @@ const repo = join(here, "..");
 const src = join(here, "src");
 const dist = join(here, "dist");
 const engine = join(repo, "src/lib/risk");
-const GITHUB = "https://github.com/Abdul-jaybar/sentinel/blob/main/src/lib/risk";
+// Pinned to the commit being built, so the line numbers always match the code shown.
+const GITHUB = `https://github.com/Abdul-jaybar/sentinel/blob/${process.env.VERCEL_GIT_COMMIT_SHA || "main"}/src/lib/risk`;
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(join(dist, "fonts"), { recursive: true });
