@@ -10,7 +10,6 @@ import {
   quadraticForm,
   quantile,
   skewness,
-  stdev,
 } from "./stats";
 import { simulateSurvival } from "./survival";
 
@@ -118,7 +117,6 @@ export function kupiecTest(
   const x = exceptions;
   if (n === 0 || p <= 0 || p >= 1) return { lr: 0, pValue: 1 };
 
-  const pi = x / n;
   const restricted = (n - x) * Math.log(1 - p) + x * Math.log(p);
   const unrestricted = xlog(n - x) + xlog(x) - xlog(n);
   const lr = Math.max(0, -2 * (restricted - unrestricted));
