@@ -35,7 +35,7 @@
   <div class="field" id="field"><canvas aria-hidden="true"></canvas></div>
   <div class="hero-copy">
     <h1 id="h-hero">Will your account still be open next month?</h1>
-    <p class="lead">Trading crypto with borrowed money can close your account before you're proven right. Sentinel plays out 2,000 possible next months from real prices and counts the ones where you lose half your money.</p>
+    <p class="lead">Sentinel plays out 2,000 possible next months from real crypto prices, then counts the ones where you lose half your money.</p>
   </div>
   <div class="hero-panel">
     <p class="answer" aria-live="polite"><strong data-v="ruinCount"></strong> <span>of 2,000 futures lose half the account</span></p>
@@ -89,7 +89,7 @@
     <div class="pips" id="pips"></div>
     <div class="heat-pair"><figure><figcaption>Calm days</figcaption><div id="heat-calm"></div></figure><figure><figcaption>Rough days</figcaption><div id="heat-stress"></div></figure></div>
     <p class="key"><i class="ramp"></i> 0 means no link, 1 means they move as one</p>
-    <figure class="strip"><figcaption>How hard Bitcoin was swinging, day by day <span class="legend"><i class="ice"></i>calm <i class="ember"></i>rough <i class="mute"></i>in between, left out</span></figcaption><div id="vol-strip" class="chart" style="--h:96px"></div></figure>
+    <figure class="strip"><figcaption>How hard Bitcoin was swinging, day by day <span class="legend"><span><i class="ice"></i>calm</span><span><i class="ember"></i>rough</span><span><i class="mute"></i>in between, left out</span></span></figcaption><div id="vol-strip" class="chart" style="--h:96px"></div></figure>
   </div>
   <button type="button" class="open" aria-expanded="false" aria-controls="m-together">Show the maths</button>
   <div class="sheet" id="m-together" hidden>
@@ -127,17 +127,17 @@
   <div class="plain split">
     <h2>Every future is cut from real days</h2>
     <div>
-      <p>Sentinel doesn't make up price moves. It takes the last <span data-v="lookback"></span> real days, cuts out runs of about five days, and joins them into a new month. Every coin moves exactly the way it did on those days, together.</p>
+      <p>Sentinel doesn't make up price moves. It takes the last <span data-v="lookback"></span> real days, cuts out runs of about five days, and joins them into a new month. The coins move together the way they did on those days, with only their average trend taken out.</p>
       <p>Then your positions go through that month with the real rules on. If one gets liquidated on day 9, it stays gone on day 10. Do it 2,000 times and you can count how often it ends badly.</p>
     </div>
   </div>
   <div class="rig" id="rig-splice">
     <div class="rig-head"><p class="say" id="splice-say" aria-live="polite"></p>
       <div class="btns"><button type="button" id="sp-next">Another future</button><button type="button" id="sp-bad">One that loses half</button></div></div>
-    <div id="splice" class="chart" style="--h:430px"></div>
+    <div id="splice" class="chart" style="--h:470px"></div>
   </div>
   <div class="rig two" id="rig-fan">
-    <figure><figcaption>Where the account goes <span class="legend"><i class="band"></i>half of futures <i class="band lite"></i>nine in ten <i class="line"></i>the middle one</span></figcaption><div id="fan" class="chart" style="--h:320px"></div></figure>
+    <figure><figcaption>Where the account goes <span class="legend"><span><i class="band"></i>half of futures</span><span><i class="band lite"></i>nine in ten</span><span><i class="line"></i>the middle one</span></span></figcaption><div id="fan" class="chart" style="--h:320px"></div></figure>
     <figure><figcaption>Chance you still haven't lost <span data-v="ruinWord"></span></figcaption><div id="surv" class="chart" style="--h:320px"></div></figure>
     <dl class="stats" id="fut-stats"></dl>
   </div>
@@ -212,7 +212,7 @@
     <h2>Which position does the damage</h2>
     <p>The biggest position isn't always the dangerous one. Look only at the worst days for the whole account, then ask who caused the losses on those days.</p>
     <p class="say" data-v="damageSay"></p>
-    <div class="rig"><p class="legend"><i class="mute"></i>share of your money at work <i class="ice"></i>share of worst-day losses <i class="ember"></i>and it's more than its size</p><div id="damage-chart" class="chart" style="--h:320px"></div></div>
+    <div class="rig"><p class="legend"><span><i class="mute"></i>share of your money at work</span><span><i class="ice"></i>share of worst-day losses</span><span><i class="ember"></i>more than its size</span></p><div id="damage-chart" class="chart" style="--h:320px"></div></div>
   </div>
   <div class="col">
     <h2>The cheapest fix</h2>
@@ -251,7 +251,7 @@
     <h2>It only has to touch once</h2>
     <p>You can be right about where the price ends up and still lose. If it dips to your liquidation price for a moment on the way, you're out.</p>
     <p class="say" id="touch-say" aria-live="polite"></p>
-    <div class="rig"><div class="chips" id="touch-chips" role="group" aria-label="Position"></div><p class="legend"><i class="ember"></i>touches it at some point <i class="ice"></i>is below it at the end</p><div id="touch" class="chart" style="--h:246px"></div></div>
+    <div class="rig"><div class="chips" id="touch-chips" role="group" aria-label="Position"></div><p class="legend"><span><i class="ember"></i>touches it at some point</span><span><i class="ice"></i>is below it at the end</span></p><div id="touch" class="chart" style="--h:246px"></div></div>
   </div>
   <button type="button" class="open" aria-expanded="false" aria-controls="m-badday">Show the maths</button>
   <div class="sheet" id="m-badday" hidden>
@@ -279,20 +279,20 @@
   <div class="plain split">
     <h2>Is any of this right?</h2>
     <div>
-      <p>Most risk tools never check. So I took Sentinel back to <span data-v="proofStart"></span> and made it forecast the next 30 days using only what it could have known that morning. Then I moved it three days forward and did it again, all the way to September 2026, and compared every forecast with what really happened.</p>
+      <p>Most risk tools never check. So I took Sentinel back as far as <span data-v="proofStart"></span> and made it forecast the next 30 days using only what it could have known that morning. Then I moved it three days forward and did it again, all the way to September 2026, and compared every forecast with what really happened.</p>
       <p>Pick a date. The faint lines are the futures it imagined. The bright one is what the account did.</p>
     </div>
   </div>
   <div class="rig" id="rig-time">
     <div class="rig-head"><p class="say" id="time-say" aria-live="polite"></p><div class="btns" id="time-jumps"></div></div>
     <div id="replay" class="field small"><canvas aria-hidden="true"></canvas></div>
-    <figure><figcaption>Forecast chance of losing half, for every starting date <span class="legend"><i class="ice"></i>forecast <i class="ember"></i>it really happened</span></figcaption>
+    <figure><figcaption>Forecast chance of losing half, for every starting date <span class="legend"><span><i class="ice"></i>forecast</span><span><i class="ember"></i>it really happened</span></span></figcaption>
       <div id="timeline" class="chart" style="--h:150px"></div>
       <input type="range" id="time" class="scrub" min="0" max="10" value="0" aria-label="Starting date"></figure>
     <div class="rerun" id="rerun"></div>
   </div>
   <div class="rig two verdicts">
-    <figure><figcaption>When it says 25%, does it happen 25% of the time? <span class="legend"><i class="ice"></i>now <i class="hollow"></i>first version</span></figcaption><div id="reliab" class="chart" style="--h:360px"></div></figure>
+    <figure><figcaption>When it says 25%, does it happen 25% of the time? <span class="legend"><span><i class="ice"></i>now</span><span><i class="hollow"></i>first version</span></span></figcaption><div id="reliab" class="chart" style="--h:360px"></div></figure>
     <div class="reading"><p class="say" data-v="calSay"></p>
       <p>The first version was worse than guessing. It looked at a coin that had dropped for four months and assumed it would keep dropping. Taking that trend out is what fixed it.</p>
       <p data-v="skillPlain"></p>

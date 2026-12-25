@@ -299,8 +299,9 @@ function paintSplice() {
       const a = x0 + r.from * cell, b = a + r.n * cell, c = x0 + r.at * slot, d = c + r.n * slot - 2;
       return `<path d="M${a} 112L${b} 112C${b} 156 ${d} 150 ${d} 194L${c} 194C${c} 150 ${a} 156 ${a} 112Z" fill="${C.ink}" opacity=".1" data-run="${r.from},${r.n}"/>`;
     }).join("");
-    const y = scale(0, Math.max(1.5, ...Array.from({ length: f.steps }, (_, s) => f.equity[spliceAt * f.steps + s])), h - 24, 292);
-    const pts = Array.from({ length: f.steps }, (_, s) => [x0 + s * slot, y(f.equity[spliceAt * f.steps + s])] as [number, number]);
+    const row = Array.from({ length: f.steps }, (_, s) => f.equity[spliceAt * f.steps + s]);
+    const y = scale(Math.max(0, Math.min(1 - settings.ruin, ...row) - 0.06), Math.max(1.12, ...row), h - 34, 296);
+    const pts = row.map((v, s) => [x0 + s * slot, y(v)] as [number, number]);
     const cut = ruin || H;
     return text(x0, 18, `${T} real days, ${date(f.days[0])} to ${date(f.days[T - 1])}`, { c: C.ink, w: 600 }) +
       bars(midA, cell, f.dayReturn, (i) => !used.has(i)) + ribbons +
@@ -348,7 +349,7 @@ function paintReport() {
   if (n > 1 && rep.detail) {
     const pip = (label: string, v: number, hot: boolean) =>
       `<div><span>${label}</span><div class="slots${hot ? " hot" : ""}">${Array.from({ length: n }, (_, i) => `<i style="--f:${Math.max(0, Math.min(1, v - i)) * 100}%"></i>`).join("")}</div><b>${v.toFixed(1)}</b></div>`;
-    $("#pips").innerHTML = pip("Coins you hold", n, false) + pip("Separate bets, calm", g.effectiveBetsCalm, false) + pip("Separate bets, rough", g.effectiveBetsStressed, true);
+    $("#pips").innerHTML = pip("Coins you hold", n, false).replace(`<b>${n}.0</b>`, `<b>${n}</b>`) + pip("Bets on calm days", g.effectiveBetsCalm, false) + pip("Bets on rough days", g.effectiveBetsStressed, true);
     heat($("#heat-calm"), g.symbols, g.calm);
     heat($("#heat-stress"), g.symbols, g.stressed);
     const { vol, regime } = rep.detail;
@@ -377,7 +378,7 @@ function paintReport() {
     const x = scale(0, top, 0, w - 56 - 48);
     return rows.map((r, i) => {
       const y = i * band + (band - 30) / 2;
-      const over = r.esShare > r.exposureShare + 0.005;
+      const over = r.esShare > r.exposureShare + 0.012;
       return text(0, y + 20, r.symbol, { c: C.ink, w: 600 }) +
         bar(56, y, Math.max(1, x(r.exposureShare)), 12, C.mute, "right") + text(56 + x(r.exposureShare) + 8, y + 10, pct(r.exposureShare, 0), { c: C.ink3 }) +
         bar(56, y + 16, Math.max(1, x(Math.max(0, r.esShare))), 14, over ? C.ember : C.ice, "right") + text(56 + x(Math.max(0, r.esShare)) + 8, y + 28, pct(r.esShare, 0), { c: C.ink });
@@ -493,7 +494,7 @@ function paintStress() {
   const rows = rep.report.stress;
   $("#stress").innerHTML = `<thead><tr><th scope="col">What happened</th><th scope="col">Bitcoin</th><th scope="col">Your account</th><th scope="col">Liquidated</th><th scope="col">Where the numbers come from</th></tr></thead><tbody>${rows.map((s) => {
     const change = Math.max(-1, s.equityChangePct);
-    return `<tr><th scope="row">${s.name.replace(/^Hypothetical: /, "What if: ")}</th><td>${pct(s.benchmarkShock, 0)}</td><td class="${change < -0.5 ? "bad" : ""}"><b>${change > 0 ? "+" : ""}${pct(change, 0)}</b></td><td>${s.liquidated.length ? s.liquidated.join(", ") : "none"}</td><td>${s.provenance === "measured" ? "measured from real prices" : "assumed, by a rough model"}</td></tr>`;
+    return `<tr><th scope="row">${({ "flash-15": "What if Bitcoin fell 15% in a day", "melt-up": "What if Bitcoin jumped 25%" } as Record<string, string>)[s.id] ?? s.name}</th><td>${s.benchmarkShock > 0 ? "+" : ""}${pct(s.benchmarkShock, 0)}</td><td class="${change < -0.5 ? "bad" : ""}"><b>${change > 0 ? "+" : ""}${pct(change, 0)}</b></td><td>${s.liquidated.length ? s.liquidated.join(", ") : "none"}</td><td>${s.provenance === "measured" ? "measured from real prices" : "assumed, by a rough model"}</td></tr>`;
   }).join("")}</tbody>`;
 }
 
@@ -509,7 +510,7 @@ function paintFixes() {
     host.innerHTML = "";
     return;
   }
-  $("#fix-say").innerHTML = `Right now it's <b>${pct(fix.baseline)}</b>. These are the changes that help most for what they cost. Press one to try it on the whole page.`;
+  $("#fix-say").innerHTML = `On a quick run of ${fix.paths} futures the risk is <b>${pct(fix.baseline)}</b>. These are the changes that help most for what they cost. Press one to try it on the whole page.`;
   host.innerHTML = fix.actions.map((a, i) => {
     const cost = a.exposureClosed ? `give up ${usd(a.exposureClosed)} of position` : `add ${usd(a.capitalRequired)} of your own`;
     return `<li><button type="button" data-fix="${i}"><b>${a.label.replace(" to spot (1x)", " to no borrowing").replace(/(\d)\.0x/, "$1x")}</b><span>${cost}</span><span class="meter"><i style="--a:${a.ruinProbabilityAfter * 100}%;--b:${fix!.baseline * 100}%"></i></span><em>${pct(fix!.baseline)} to ${pct(Math.max(0, a.ruinProbabilityAfter))}</em></button></li>`;
