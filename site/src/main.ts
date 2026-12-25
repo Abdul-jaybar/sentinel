@@ -479,7 +479,7 @@ function paintLadder() {
       `<path d="${line(pts)}L${x(-0.6)} ${y(0)}L${x(0)} ${y(0)}Z" fill="${C.ice}" opacity=".12"/>` +
       `<path d="${line(pts)}" fill="none" stroke="${C.ice}" stroke-width="2" stroke-linejoin="round"/>` + marks +
       `${rule(x(rung.benchmarkMove), 26, x(rung.benchmarkMove), h - 30, C.ink, 'stroke-width="2"')}<circle cx="${pts[at][0]}" cy="${pts[at][1]}" r="7" fill="${C.ink}" stroke="${C.ground}" stroke-width="3"/>` +
-      [0, -0.15, -0.3, -0.45, -0.6].map((m) => text(x(m), h - 9, m ? pct(m, 0) : "Bitcoin now", { a: m ? (m === -0.6 ? "end" : "middle") : "start", c: C.ink3 })).join("");
+      [0, -0.15, -0.3, -0.45, -0.6].map((m) => text(x(m), h - 9, m ? pct(m, 0) : w < 460 ? "now" : "Bitcoin now", { a: m ? (m === -0.6 ? "end" : "middle") : "start", c: C.ink3 })).join("");
   });
   $("#hulls").innerHTML = book.holdings.map((p) => {
     const m = gone.get(p.symbol);
@@ -494,7 +494,7 @@ function paintStress() {
   const rows = rep.report.stress;
   $("#stress").innerHTML = `<thead><tr><th scope="col">What happened</th><th scope="col">Bitcoin</th><th scope="col">Your account</th><th scope="col">Liquidated</th><th scope="col">Where the numbers come from</th></tr></thead><tbody>${rows.map((s) => {
     const change = Math.max(-1, s.equityChangePct);
-    return `<tr><th scope="row">${({ "flash-15": "What if Bitcoin fell 15% in a day", "melt-up": "What if Bitcoin jumped 25%" } as Record<string, string>)[s.id] ?? s.name}</th><td>${s.benchmarkShock > 0 ? "+" : ""}${pct(s.benchmarkShock, 0)}</td><td class="${change < -0.5 ? "bad" : ""}"><b>${change > 0 ? "+" : ""}${pct(change, 0)}</b></td><td>${s.liquidated.length ? s.liquidated.join(", ") : "none"}</td><td>${s.provenance === "measured" ? "measured from real prices" : "assumed, by a rough model"}</td></tr>`;
+    return `<tr><th scope="row">${({ "flash-15": "What if Bitcoin fell 15% in a day", "melt-up": "What if Bitcoin jumped 25%" } as Record<string, string>)[s.id] ?? s.name}<small>${s.provenance === "measured" ? "real prices" : "rough model"}</small></th><td>${s.benchmarkShock > 0 ? "+" : ""}${pct(s.benchmarkShock, 0)}</td><td class="${change < -0.5 ? "bad" : ""}"><b>${change > 0 ? "+" : ""}${pct(change, 0)}</b></td><td>${s.liquidated.length ? s.liquidated.join(", ") : "none"}</td><td>${s.provenance === "measured" ? "measured from real prices" : "assumed, by a rough model"}</td></tr>`;
   }).join("")}</tbody>`;
 }
 
@@ -874,7 +874,7 @@ rowsHost.addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === "
 
 /* ------------------------------------------------------------- frame */
 const dock = $("#dock");
-new IntersectionObserver(([e]) => { dock.hidden = e.isIntersecting || e.boundingClientRect.top > 0; }, { rootMargin: "-80px 0px 0px 0px" }).observe($(".hero-panel"));
+new IntersectionObserver(([e]) => { dock.hidden = e.isIntersecting || e.boundingClientRect.top > 0; }, { rootMargin: "-80px 0px 0px 0px" }).observe($(".hero-actions"));
 const links = $$<HTMLAnchorElement>(".top nav a");
 const here = new IntersectionObserver((es) => {
   for (const e of es) if (e.isIntersecting) for (const a of links) a.toggleAttribute("aria-current", a.hash === `#${e.target.id}`);

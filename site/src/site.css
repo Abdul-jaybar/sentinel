@@ -126,21 +126,21 @@ dfn{font-style:normal;border-bottom:1.5px dotted var(--ink3);cursor:help}
 .open:hover{background:#fff}
 
 /* ---- paper ---- */
-.sheet{grid-column:1/-1;background:var(--paper);color:var(--print);border-radius:4px;padding:clamp(22px,3.6vw,60px);display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,270px);gap:36px clamp(28px,5vw,88px);margin-top:-14px;font-size:16.5px}
+.sheet{grid-column:1/-1;scrollbar-width:thin;scrollbar-color:#9fae9f transparent;background:var(--paper);color:var(--print);border-radius:4px;padding:clamp(22px,3.6vw,60px);display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,270px);gap:36px clamp(28px,5vw,88px);margin-top:-14px;font-size:16.5px}
 .sheet .body>p,.sheet .body>table.small{max-width:68ch}
 .sheet h3{margin-top:1.7em}.sheet h3:first-child{margin-top:0}
 .sheet a{color:var(--print-link);text-decoration-color:color-mix(in srgb,var(--print-link) 45%,transparent)}
 .sheet aside{font-size:15px;line-height:1.5;color:var(--print2)}
 .sheet aside h4{color:var(--print);margin-top:1.6em}.sheet aside h4:first-child{margin-top:0}
 .sheet aside p{margin-bottom:.6em;overflow-wrap:anywhere}
-.eq{overflow-x:auto;overflow-y:hidden;padding:6px 2px 10px;margin:.3em 0 1.3em}
+.eq{display:flex;flex-wrap:wrap;gap:12px 44px;align-items:center;overflow-x:auto;overflow-y:hidden;padding:6px 2px 10px;margin:.3em 0 1.3em}
 .katex{font-size:1.1em;white-space:nowrap}.eq .katex-display{margin:0;text-align:left}.eq .katex-display>.katex{text-align:left}
 .eq .katex-display>.katex>.katex-html{padding-right:12px}
 code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.9em}
 .code{grid-column:1/-1;background:var(--paper2);border-radius:4px;padding:18px 22px}
 .code figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;margin-bottom:10px}
 .code figcaption a{font-weight:440}
-.code pre{margin:0;overflow:auto;max-height:560px;scrollbar-width:thin;scrollbar-color:#9fae9f transparent;font-size:13.5px;line-height:1.6}
+.code pre{margin:0;overflow:auto;max-height:560px;scrollbar-width:thin;font-size:13.5px;line-height:1.6}
 .code i{color:#587072}.code b{font-weight:700;color:#0b5c6b}
 table{border-collapse:collapse;font-size:15px;line-height:1.4;width:100%}
 caption{text-align:left;font-size:14.5px;padding-bottom:10px;color:var(--ink2)}
@@ -151,6 +151,7 @@ table+p,.scroll+p{margin-top:1.2em}
 .sheet caption,.sheet thead th{color:var(--print2)}.sheet th,.sheet td{border-color:#bcc6b8}
 .scroll{overflow-x:auto}
 .scroll table{min-width:640px}
+#stress small{display:none}
 td.bad b{color:var(--ember-t)}
 .files td:last-child,.files th:last-child{text-align:right;padding-right:0}
 .lab{background:var(--paper2);border-radius:4px;padding:18px 20px;margin-top:1.8em;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
@@ -278,13 +279,17 @@ dialog input,dialog select{height:44px;border:1px solid var(--line);border-radiu
   .hero .slide{order:3}.hero .chips{order:4;margin:8px 0 14px}.hero-actions{order:5}
   .rig{padding:16px 14px;margin-inline:-6px}
   .say{font-size:17.5px}
-  .heat-pair{gap:14px 10px}.heat th,.heat td{height:26px}.heat{font-size:11px!important;letter-spacing:-.02em}table.heat{border-spacing:1px}
+  .heat-pair{gap:14px 10px}.heat th,.heat td{height:26px}.heat,.heat th{font-size:11px!important;letter-spacing:-.03em}table.heat{border-spacing:1px}
   .pips>div{grid-template-columns:1fr auto;gap:4px 12px}.pips .slots{grid-column:1/-1;grid-row:2;height:22px}
   .hulls li{grid-template-columns:3em 4.6em 1fr;gap:8px}.hulls i{grid-column:1/-1;grid-row:2}
   .limits ul{grid-template-columns:1fr;gap:20px}
   .legend{margin-left:0}figcaption .legend{display:flex;margin-top:4px}
   .stats{gap:16px 28px}.stats dd{font-size:25px}.stats>div{flex:1 1 40%}
-  .sheet{margin-inline:-8px;padding:22px 16px}.code{padding:14px}
+  .sheet{margin-inline:-8px;padding:22px 16px}.code{padding:14px}.eq .katex{font-size:1.02em}
+  table{font-size:14px}th,td{padding-right:10px}.small,.files{font-size:13px}.small th,.small td{padding-right:6px}
+  .scroll #stress,.scroll #var-table,.scroll .files{min-width:0}
+  #stress th:nth-child(5),#stress td:nth-child(5){display:none}#stress small{display:block;font-size:12.5px;font-weight:440;color:var(--ink3)}
+  #var-table .v{display:block;margin:0;font-size:12.5px;white-space:nowrap}
   .scrub{padding-left:0}
   .dock{left:10px;right:10px;transform:none;justify-content:space-between;gap:10px;padding-left:14px;white-space:normal;line-height:1.25;font-size:14px}
   .dock p:first-child{display:none}

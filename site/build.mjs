@@ -78,7 +78,7 @@ const missing = [...html.matchAll(/data-v="(\w+)"/g)].map((m) => m[1]).filter((k
 if (missing.length) throw new Error(`No value for ${missing}`);
 
 const tex = (code, display) => katex.renderToString(unescape(code), { displayMode: display, output: "htmlAndMathml", strict: "error" });
-html = html.replace(/<texd>([\s\S]*?)<\/texd>/g, (_, c) => `<div class="eq">${tex(c, true)}</div>`).replace(/<tex>([\s\S]*?)<\/tex>/g, (_, c) => tex(c, false));
+html = html.replace(/<texd>([\s\S]*?)<\/texd>/g, (_, c) => `<div class="eq">${c.split(/\s*\\qquad\s*/).map((part) => tex(part, true)).join("")}</div>`).replace(/<tex>([\s\S]*?)<\/tex>/g, (_, c) => tex(c, false));
 await writeFile(join(dist, "index.html"), html);
 
 /* ---- css and fonts ---- */
