@@ -85,6 +85,7 @@ input[type=range]:focus-visible{outline-offset:0}
 .hero-panel{width:min(31vw,440px);min-width:320px}
 .answer{margin:0;font-weight:560;font-size:19px;line-height:1.25}
 .answer strong{display:block;font-size:clamp(72px,min(7.6vw,12.5svh),128px);line-height:.84;font-weight:740;font-stretch:112%;letter-spacing:-.05em;margin:0 0 .13em -.05em;color:var(--ember)}
+.answer strong.none{color:var(--ice)}
 .answer-sub{color:var(--ink2);font-size:15.5px;line-height:1.45;margin:.35em 0 .9em}
 .hero .chips{margin-bottom:14px}
 .hero-actions{display:flex;align-items:center;gap:20px;margin-top:6px;font-size:15.5px}

@@ -97,6 +97,7 @@ async function update(animate = false) {
   try {
     fut = await ask<Futures>("futures", { holdings: book.holdings, settings });
     fill(heroValues(book, settings, fut));
+    $(".answer strong").classList.toggle("none", !fut.ruinDay.some(Boolean));
     paintHero(animate);
     paintFutures();
   } catch (e) {
@@ -421,6 +422,7 @@ $("#touch-chips").addEventListener("click", (e) => {
 function paintTouch() {
   const t = rep?.touch.find((x) => x.symbol === touchSymbol);
   for (const b of $$<HTMLButtonElement>("#touch-chips button")) b.setAttribute("aria-pressed", String(b.value === touchSymbol));
+  $("#touch").closest<HTMLElement>(".rig")!.hidden = !t;
   if (!t) {
     $("#touch-say").textContent = "Nothing here is borrowed, so there's no liquidation price to touch.";
     $("#touch").innerHTML = "";
