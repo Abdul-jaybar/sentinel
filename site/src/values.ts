@@ -119,7 +119,7 @@ export function reportValues(b: Book, full: FullReport): Record<string, string> 
   const q = R.var99;
   const lo = Math.min(q.historical, q.parametric, q.cornishFisher);
   const hi = Math.max(q.historical, q.parametric, q.cornishFisher);
-  v.badSay = `Three methods put your one-in-a-hundred day between <b>${usd(lo)}</b> and <b>${usd(hi)}</b>, on a ${usd(R.exposure.equity)} account.`;
+  v.badSay = `Three methods put your one-in-a-hundred day between <b>${usd(lo)}</b> and <b>${usd(hi)}</b>, with ${usd(R.exposure.equity)} in the account.`;
   v.cfSay = `In the current window your daily returns have a skew of ${R.performance.skewness.toFixed(2)} and an excess kurtosis of ${R.performance.excessKurtosis.toFixed(2)}, where a normal distribution has zero for both. That gives ${usd(q.historical)} historical, ${usd(q.parametric)} normal and ${usd(q.cornishFisher)} Cornish-Fisher. Average loss beyond the historical limit: ${usd(q.expectedShortfall)}.`;
   return v;
 }
